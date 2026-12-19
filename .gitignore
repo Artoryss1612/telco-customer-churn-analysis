@@ -1,7 +1,8 @@
 .env
 .env.*
 !.env.example
-data/raw/api_cache/
+data/raw/*.csv
+data/processed/*.csv
 .venv/
 __pycache__/
 *.py[cod]

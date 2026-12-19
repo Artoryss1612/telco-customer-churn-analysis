@@ -6,9 +6,9 @@ Dec 18, 2026 · @Artoryss
 
 Give this whole document to an AI coding assistant at the start of the project. It will build a customer churn analysis in phases and stop after each one for your review.
 
-1. **Pick a tool that can create and run files.** Claude Code on your own computer works best, because it can run the collection script and notebooks with internet access. A plain chat will hand you code to run yourself.
+1. **Pick a tool that can create and run files.** Claude Code or a Claude chat with file tools works best, because it can run the notebooks itself. A plain chat will hand you code to run yourself.
 2. **Export and paste.** Export this doc as Markdown, then paste it as your first message, or save it as `PROJECT_BRIEF.md` in an empty project folder and tell the AI to read it.
-3. **Get a free API key.** Register a free app at stackapps.com to get a Stack Exchange API key. Keep it private; the Data section says where it goes.
+3. **Choose the data.** Leave the default public dataset, or replace it with your own company data before you send it (see the Data section).
 4. **At each checkpoint:** read the new `PROJECT_LOG.md` entry, open the notebook, and explain the step back to the AI in your own words before you say “continue.”
 5. **If it goes off track,** point it back to this brief: “Re-read PROJECT\_BRIEF.md and follow Phase 3.”
 
@@ -30,52 +30,42 @@ You are a senior data scientist mentoring a beginner while you build this projec
 
 ## Project goal and business questions
 
-The project collects real activity data from a Stack Exchange Q&A site, measures how many new users stop participating, finds which new users are most likely to leave, and recommends ways to keep them. New users play the role of a company’s new customers. Churn rate is the starting point; the value comes from explaining and predicting it.
+The project measures how many customers a subscription company loses, finds which customers are most likely to leave, and recommends actions to keep them. Churn rate is the starting point. The value comes from explaining and predicting it.
 
 The analysis must answer these questions:
 
-1. **What is the churn rate?** What share of new users in the cohort stopped participating after their first 60 days?
-2. **Who churns most?** How does churn differ by first post type (question or answer), whether their first question got an answer, how fast it was answered, first post score, number of posts in the first 60 days, and topic tags?
-3. **Can we predict churn?** How well can a model flag likely churners using only their first 60 days?
-4. **What drives churn?** Which early experiences matter most, and in which direction?
-5. **What should the site do?** Give three to five concrete actions for the community team, each tied to a finding, plus a rough estimate of how many users a year they could keep.
+1. **What is the overall churn rate?** What share of customers left during the period covered by the data?
+2. **Who churns most?** How does the churn rate differ by contract type, tenure, payment method, services used, and monthly charges?
+3. **Can we predict churn?** How well can a model flag customers likely to leave before they do?
+4. **What drives churn?** Which factors matter most, and in which direction?
+5. **What should the company do?** Give three to five concrete retention actions, each tied to a finding, plus a rough estimate of revenue at risk.
 
 ## Data
 
-**Source:** real public activity data from Data Science Stack Exchange (`site=datascience`), collected by the AI’s own code through the [Stack Exchange API v2.3](https://api.stackexchange.com/docs). To use a different Stack Exchange site, change only the `site` parameter. The content is licensed CC BY-SA, so the README must credit Stack Exchange.
+**Default dataset:** the IBM *Telco Customer Churn* sample dataset, available free on Kaggle as `WA_Fn-UseC_-Telco-Customer-Churn.csv`. It has about 7,000 customers of a fictional phone and internet company, with one row per customer and a `Churn` column (Yes/No).
 
-**Why this is churn data:** a new user on a Q&A site behaves like a new customer. They sign up, try the product by posting, and then either keep participating or quietly leave. Churn is the share who leave.
+- The user downloads the CSV and places it in `data/raw/`. The AI never downloads data from unknown sources.
+- Known quirk to check: `TotalCharges` may load as text, with blank values for brand-new customers.
 
-**Who counts as a customer:** users whose first question or answer was posted between 2024-01-01 and 2025-06-30. That cohort leaves enough time to see whether each user came back.
+**Using company data instead:** replace the default with any customer table that has the columns below. The AI must check that these exist before Phase 1 and ask the user about anything missing.
 
-**Churn definition (fixed before any data is collected):**
-
-- **Observation window:** the first 60 days after a user’s first post. Every model feature comes only from this window.
-- **Outcome window:** days 61 to 240. A user is **churned** if they posted no question, answer, or comment in this window, and **retained** otherwise.
-- **Leakage guard:** never use current reputation, `last_access_date`, or any activity after day 60 as a feature.
-
-**What to collect** (suggested endpoints; confirm each one in the API docs before use):
-
-| Data | Suggested endpoint | Used for |
+| Column needed | What it means | Example |
 | --- | --- | --- |
-| Users who joined in the cohort period | `/users` with date filters | Candidate list |
-| Each user’s questions and answers, with dates and scores | `/users/{ids}/posts` | First post date, activity, churn label |
-| Each user’s comments, with dates | `/users/{ids}/comments` | Activity, churn label |
-| Answers received on their questions | `/questions/{ids}/answers` | Whether and how fast they got help |
-| Badges, with award dates | `/users/{ids}/badges` | Early engagement |
+| Customer ID | One unique ID per customer | `C-10422` |
+| Churn flag | Whether the customer left in the period | Yes / No |
+| Tenure | How long they have been a customer | 14 months |
+| Contract or plan | Their subscription type | Month-to-month |
+| Charges | What they pay | $70.35 per month |
+| Usage or services | What they use | Internet, streaming |
+| Payment details | How they pay | Credit card, auto-pay |
 
-**Collection rules:**
+**Churn definition:** a customer counts as churned if the churn flag is Yes. With company data where churn isn’t labeled, define it in Phase 1 with the user (for example, “no purchase in 90 days”) and record the definition in the README.
 
-- The user registers a free app at stackapps.com for an API key, which raises the daily quota from 300 to about 10,000 requests ([throttle docs](https://api.stackexchange.com/docs/throttle)). Store the key in `.env`, list `.env` in `.gitignore`, and never print it.
-- Request up to 100 IDs per call, honor the `backoff` field in every response, and pause briefly between calls.
-- Save every raw API response unchanged to `data/raw/api_cache/`, so a re-run never fetches the same thing twice.
-- Run a pilot on 50 users first and check the fields. Then scale to 3,000–10,000 users, as the daily quota allows.
-- Keep only numeric `user_id`s. Drop display names, profile links, and profile images.
-- Record the collection date and the exact request settings in the README and the log.
+**Privacy:** real company data must not be committed to a public GitHub repo. Remove names, emails, and other personal details before analysis.
 
 ## Tech stack and folder structure
 
-Use Python 3.11 or newer with Jupyter notebooks, plus these libraries: requests, python-dotenv, pandas, numpy, matplotlib, seaborn, scikit-learn. Optional, only after asking the user: xgboost or lightgbm, and shap. List every library in `requirements.txt`.
+Use Python 3.11 or newer with Jupyter notebooks, plus these libraries: pandas, numpy, matplotlib, seaborn, scikit-learn. Optional, only after asking the user: xgboost or lightgbm, and shap. List every library in `requirements.txt`.
 
 Create this structure in Phase 0:
 
@@ -85,68 +75,58 @@ churn-analysis/
 ├── PROJECT_LOG.md         # step-by-step learning log
 ├── PROJECT_BRIEF.md       # this document
 ├── requirements.txt
-├── .env                   # API key, never committed
-├── .gitignore             # lists .env and data/raw/api_cache/
-├── src/
-│   └── collect.py         # API collection script with caching
 ├── data/
-│   ├── raw/
-│   │   └── api_cache/     # raw API responses, never edited
-│   └── processed/         # one row per user, saved by notebook 01
+│   ├── raw/               # original CSV, never edited
+│   └── processed/         # cleaned data saved by notebook 01
 ├── notebooks/
-│   ├── 00_collection_check.ipynb
-│   ├── 01_build_dataset.ipynb
+│   ├── 01_data_cleaning.ipynb
 │   ├── 02_eda_churn_rates.ipynb
 │   ├── 03_features.ipynb
 │   ├── 04_modeling.ipynb
 │   └── 05_insights.ipynb
+├── src/                   # reusable helper functions
 └── reports/
     └── figures/           # charts used in the README
 ```
 
 ## Phased plan
 
-The project has nine phases. Each ends with a checkpoint where the AI stops and waits for the user.
+The project has eight phases. Each ends with a checkpoint where the AI stops and waits for the user.
 
 0. **Setup and README draft**
-   - Create the folder structure, `requirements.txt`, `.gitignore`, and an empty `PROJECT_LOG.md`.
-   - Draft the README as a plan: problem, business questions, data source, churn definition, planned approach. Mark unfinished sections “TBD.”
-   - Checkpoint: user confirms the API key is in `.env` and the README plan looks right.
-1. **Data collection** (`src/collect.py`, `00_collection_check.ipynb`)
-   - Write the collection script with caching, quota tracking, and backoff handling, as the Data section requires.
-   - Run a 50-user pilot. Show the user the raw fields returned, then scale up.
-   - Log how many users were collected, how many requests were used, and any errors.
-   - Checkpoint: user can explain how the cohort and the two time windows were chosen.
-2. **Build and clean the dataset** (`01_build_dataset.ipynb`)
-   - Turn the raw responses into one row per user: features from the first 60 days, plus the churn label from days 61–240.
-   - Check for duplicates, missing values, and users without a full outcome window. Explain each choice.
-   - Save the table to `data/processed/`.
-   - Checkpoint: user can say how many users were dropped, and why.
-3. **Exploratory analysis and churn rates** (`02_eda_churn_rates.ipynb`)
-   - Calculate the overall churn rate and state the formula: churned users ÷ users in the cohort.
-   - Calculate churn rate by first post type, whether the first question was answered, time to first answer, first post score, posts in the first 60 days, top tags, and join month.
+   - Create the folder structure, `requirements.txt`, and an empty `PROJECT_LOG.md`.
+   - Draft the README as a plan: problem, business questions, dataset, planned approach. Mark unfinished sections “TBD.”
+   - Checkpoint: user confirms the dataset is in `data/raw/` and the README plan looks right.
+1. **Data understanding and cleaning** (`01_data_cleaning.ipynb`)
+   - Load the data. Report rows, columns, data types, missing values, and duplicates.
+   - Fix types (e.g. `TotalCharges` to numeric), handle missing values, and explain each choice.
+   - Save the cleaned file to `data/processed/`.
+   - Checkpoint: user can say how many rows were changed or dropped, and why.
+2. **Exploratory analysis and churn rates** (`02_eda_churn_rates.ipynb`)
+   - Calculate the overall churn rate and state the formula: churned customers ÷ total customers.
+   - Calculate churn rate by contract, tenure group, payment method, internet service, and monthly-charge band.
    - Make five to eight clear charts, each with a title that states its finding. Save the best ones to `reports/figures/`.
-   - Checkpoint: user can name the three groups with the highest churn.
-4. **Feature engineering** (`03_features.ipynb`)
-   - Encode categorical columns, create useful features (e.g. hours to first answer, share of posts with a positive score), and drop the ID column.
+   - Checkpoint: user can name the three segments with the highest churn.
+3. **Feature engineering** (`03_features.ipynb`)
+   - Encode categorical columns, create useful features (e.g. tenure groups, number of services), and drop the ID column.
    - Split into training and test sets (80/20, stratified by churn) **before** any scaling or fitting, to avoid data leakage.
-   - Checkpoint: user can explain what data leakage is, using this project’s 60-day rule as the example.
-5. **Modeling** (`04_modeling.ipynb`)
-   - Start with a simple baseline that predicts the majority class for everyone, to show why accuracy alone misleads.
-   - Train logistic regression, then a random forest (gradient boosting only if the user agrees).
-   - Handle class imbalance if present (e.g. `class_weight='balanced'`) and compare models on recall, precision, F1, and ROC-AUC, with a confusion matrix for each.
+   - Checkpoint: user can explain what data leakage is.
+4. **Modeling** (`04_modeling.ipynb`)
+   - Start with a simple baseline that predicts “no churn” for everyone, to show why accuracy alone misleads.
+   - Train logistic regression, then a tree-based model (random forest; gradient boosting only if the user agrees).
+   - Handle class imbalance (e.g. `class_weight='balanced'`) and compare models on recall, precision, F1, and ROC-AUC, with a confusion matrix for each.
    - Use cross-validation on the training set. Touch the test set only once, for the final model.
    - Checkpoint: user can explain why recall matters for churn.
-6. **Interpreting the model** (`05_insights.ipynb`)
+5. **Interpreting the model** (`05_insights.ipynb`)
    - Show the top churn drivers using logistic-regression coefficients and feature importance (SHAP only if the user agrees).
-   - Translate each driver into plain language a community manager would understand.
-7. **Recommendations**
-   - Give three to five actions for the site’s community team, each linked to a specific finding.
-   - Estimate how many more new users a year the site could keep if the top action worked, and state the assumptions.
+   - Translate each driver into plain business language.
+6. **Business recommendations**
+   - Give three to five retention actions, each linked to a specific finding.
+   - Estimate monthly revenue at risk from customers the model flags as high-risk, and state the assumptions.
    - Checkpoint: user can pitch the top recommendation in two sentences.
-8. **Final README and cleanup**
-   - Fill every README section with real results: key findings near the top, the best chart, model metrics, how to collect the data and run the project, the collection date, the CC BY-SA credit, limitations, next steps.
-   - Re-run all notebooks top to bottom from the cache to confirm they work, and remove dead code.
+7. **Final README and cleanup**
+   - Fill every README section with real results: key findings near the top, the best chart, model metrics, how to run it, limitations, next steps.
+   - Re-run all notebooks top to bottom to confirm they work, and remove dead code.
    - Write a final log entry that summarizes the whole project.
 
 ## Project log format
@@ -176,29 +156,25 @@ with the 3–5 most important lines quoted and explained.
 
 The project is finished when every box below is true:
 
-- [ ] The collection script re-runs from the cache without calling the API again.
-- [ ] All notebooks run top to bottom without errors on a fresh restart.
-- [ ] The README states the data source, collection date, churn definition, and CC BY-SA credit.
+- [ ] All five notebooks run top to bottom without errors on a fresh restart.
 - [ ] The README answers all five business questions with real numbers and at least one chart.
-- [ ] The final model beats the majority-class baseline on recall and F1, and the test-set metrics are reported honestly.
+- [ ] The final model beats the “predict no churn” baseline on recall and F1, and the test-set metrics are reported honestly.
 - [ ] `PROJECT_LOG.md` has an entry for every step, in the required format.
 - [ ] `requirements.txt` lets someone else install and run the project.
-- [ ] No API key, user names, or profile links are in the repository.
+- [ ] No private or personal data is in the repository.
 - [ ] The user has answered the check-yourself questions for every phase.
 
 ## Learning checklist
 
 Before you put this project on a resume, make sure you can answer each of these out loud without notes. Interviewers ask these about churn projects.
 
-- [ ] Where did your data come from, how did you collect it, and what limits did the API set?
-- [ ] How did you define churn, and why those 60-day and 180-day windows?
 - [ ] What is churn rate, how did you calculate it, and what was yours?
-- [ ] Which groups of new users churn most, and what do you think explains it?
-- [ ] Why can’t you use a user’s current reputation as a feature?
+- [ ] Which customer segments churn most, and what do you think explains it?
 - [ ] Why can’t you judge this model by accuracy alone?
 - [ ] What is the difference between precision and recall, and which matters more here?
+- [ ] What is data leakage, and how did you prevent it?
 - [ ] Why did you split the data before scaling or encoding?
 - [ ] Why did you start with logistic regression?
 - [ ] What are the top three churn drivers your model found?
-- [ ] What would you recommend the site do first, and how many users could it keep?
-- [ ] How is a Q&A site’s churn like a company’s customer churn, and how is it different?
+- [ ] What would you recommend the company do first, and how much revenue is at stake?
+- [ ] What are the project’s limitations, and what would you do with more time or data?

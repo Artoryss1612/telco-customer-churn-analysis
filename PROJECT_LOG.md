@@ -61,3 +61,19 @@
 **Concepts to know:** A virtual environment keeps one project's packages separate from other projects.
 
 **Check yourself:** Why exclude .venv from Git when requirements.txt belongs in Git?
+
+## Step 5: Switch to the Telco sample - Phase 0, 2026-12-18
+
+**What we did:** Replaced the Stack Exchange plan with the revised brief, removed the uncommitted pilot and its cache, and prepared the Telco notebooks. Steps 1-4 describe the retired setup.
+
+**Why:** The revised goal is to understand subscription cancellations and revenue at risk. The supplied sample directly records churn, contracts and charges. Forum inactivity was a proxy and could not tell us what a customer paid.
+
+**How it works:** `git status --short` distinguished the revised brief from pilot edits. `Get-Content data/raw/*.csv -TotalCount 1` checked the required headers. `data/raw/*.csv` and `data/processed/*.csv` keep customer files local.
+
+**Results:** All required fields are present. Removed 16 cached responses and the manifest, collector, compiled copy and collection notebook. The project now uses five notebooks and six direct dependencies.
+
+**Problems and fixes:** None. The original CSV stays untouched.
+
+**Concepts to know:** A proxy stands in for an event we cannot observe directly. The Telco target is the supplied Yes/No label.
+
+**Check yourself:** Why can monthly charges help estimate revenue at risk?
