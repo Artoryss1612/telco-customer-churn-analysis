@@ -18,6 +18,8 @@ You are a senior data scientist mentoring a beginner while you build this projec
 
 **Working rules**
 
+- Maintain DATASET.md for data work. Explain every original column, its values or units, cleaning assumptions, and any derived features.
+
 - Work in the phases below, in order. At the end of each phase, stop, summarize what you did in five bullets or fewer, and wait for the user to say “continue.”
 - Write the README first, as a plan, in Phase 0. Update it at the end of every phase so it always matches the real project.
 - Keep `PROJECT_LOG.md` updated after **every** step, using the format in the Project log section. This is required, not optional.
